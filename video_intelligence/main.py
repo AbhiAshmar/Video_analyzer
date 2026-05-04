@@ -15,6 +15,7 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Optional, Literal
 
@@ -91,6 +92,19 @@ async def _read_video(file: UploadFile, label: str = "video") -> bytes:
     return data
 
 
+def _validate_required(**fields: str):
+    """
+    Raise a clear 422 error if any required string field is empty or whitespace-only.
+    Usage: _validate_required(title=title, concept_description=concept_description)
+    """
+    empty = [name for name, value in fields.items() if not value or not str(value).strip()]
+    if empty:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Required field(s) cannot be empty: {', '.join(empty)}",
+        )
+
+
 # ─────────────────────────────────────────────
 # HEALTH
 # ─────────────────────────────────────────────
@@ -105,7 +119,7 @@ def health():
 # 1. MOVIE TESTING
 # ─────────────────────────────────────────────
 
-@app.post("/test/movie", tags=["Testing"], summary="🎬 Movie / Trailer Testing")
+@app.post("/test/movie", tags=["Testing"], summary=" Movie / Trailer Testing")
 async def test_movie(
     video: UploadFile = File(..., description="Movie trailer or clip (.mp4, .mov, .avi, .mkv, .webm)"),
     title: str = Form(..., description="Movie title", example="Inception 2"),
@@ -117,14 +131,18 @@ async def test_movie(
     """
     ###  Movie / Trailer Testing
     """
+    _validate_required(title=title)
     video_bytes = await _read_video(video, "video")
-    features = extract_video_features(video_bytes, video.filename or "video.mp4")
+    features = await run_in_threadpool(
+        extract_video_features, video_bytes, video.filename or "video.mp4"
+    )
 
     # Use extracted duration if form didn't provide one explicitly
     duration = features.duration
 
     try:
-        preds = predict_movie(
+        preds = await run_in_threadpool(
+            predict_movie,
             genre=genre,
             duration=duration,
             demographics=demographics,
@@ -177,11 +195,15 @@ async def test_ad(
     - `retention_rate` — Watch completion % (0–100)
     - `video_features` — Extracted video metadata
     """
+    _validate_required(title=title)
     video_bytes = await _read_video(video, "video")
-    features = extract_video_features(video_bytes, video.filename or "ad.mp4")
+    features = await run_in_threadpool(
+        extract_video_features, video_bytes, video.filename or "ad.mp4"
+    )
 
     try:
-        preds = predict_ad(
+        preds = await run_in_threadpool(
+            predict_ad,
             platform=target_platform,
             theme=theme,
             banner_style=banner_style,
@@ -234,8 +256,10 @@ async def test_concept(
     - `audience_interest_score` — How interested will your audience be? (0–100)
     - `estimated_views` — Predicted reach if executed well
     """
+    _validate_required(concept_description=concept_description)
     try:
-        preds = predict_concept(
+        preds = await run_in_threadpool(
+            predict_concept,
             category=category,
             theme=theme,
             platform=target_platform or "YouTube",
@@ -302,8 +326,12 @@ async def test_ab(
     bytes_a = await _read_video(video_a, "video_a")
     bytes_b = await _read_video(video_b, "video_b")
 
-    feat_a = extract_video_features(bytes_a, video_a.filename or "video_a.mp4")
-    feat_b = extract_video_features(bytes_b, video_b.filename or "video_b.mp4")
+    feat_a = await run_in_threadpool(
+        extract_video_features, bytes_a, video_a.filename or "video_a.mp4"
+    )
+    feat_b = await run_in_threadpool(
+        extract_video_features, bytes_b, video_b.filename or "video_b.mp4"
+    )
 
     try:
         if category.lower() in ("ad", "advertisement"):
@@ -340,7 +368,7 @@ async def test_ab(
                 "ott_platform": ott_platform_b or target_platform,
             }
 
-        result = predict_ab(meta_a, meta_b, category=category)
+        result = await run_in_threadpool(predict_ab, meta_a, meta_b, category=category)
 
         return {
             "test_type": "ab",
@@ -392,10 +420,13 @@ async def test_ux(
     - `video_features` — Duration, resolution, motion intensity from the recording
     """
     video_bytes = await _read_video(video, "video")
-    features = extract_video_features(video_bytes, video.filename or "screen_recording.mp4")
+    features = await run_in_threadpool(
+        extract_video_features, video_bytes, video.filename or "screen_recording.mp4"
+    )
 
     try:
-        preds = predict_ux(
+        preds = await run_in_threadpool(
+            predict_ux,
             platform=platform,
             task_type=task_type or "Navigation",
             session_duration=features.duration,

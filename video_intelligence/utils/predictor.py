@@ -115,20 +115,37 @@ def predict_movie(genre, duration, demographics, platform, ott_platform=None, th
 
     preds = model.predict(X)[0]
 
-    preds = model.predict(X)[0]
+    # Map model outputs by saved target names when available.
+    # This prevents label swaps across model/trainer versions.
+    try:
+        target_cols = _load("movie_targets")
+    except Exception:
+        target_cols = []
+
+    canonical_targets = []
+    for col in target_cols:
+        if col in ("expected_views", "expected_views_log"):
+            canonical_targets.append("expected_views")
+        else:
+            canonical_targets.append(col)
+    index_by_name = {name: i for i, name in enumerate(canonical_targets)}
+
+    def _pred(name: str, default_index: int):
+        idx = index_by_name.get(name, default_index)
+        return preds[idx] if idx < len(preds) else preds[default_index]
 
     # Convert log-scaled expectations back to raw views
-    if "expected_views" in log_targets:
-        views_raw = np.expm1(preds[0])
+    if "expected_views" in log_targets or "expected_views_log" in log_targets:
+        views_raw = np.expm1(_pred("expected_views", 0))
     else:
-        views_raw = preds[0]
+        views_raw = _pred("expected_views", 0)
 
     return {
         "expected_views":     _fmt(views_raw, is_int=True, conf_range=(1000, 1e7), base_conf=70),
-        "engagement_rate":    _fmt(preds[1], conf_range=(5, 99), base_conf=80),
-        "retention_rate":     _fmt(preds[2], conf_range=(5, 99), base_conf=82),
-        "hook_effectiveness": _fmt(preds[3], conf_range=(5, 99), base_conf=78),
-        "ctr":                _fmt(preds[4], conf_range=(0.1, 20), base_conf=72),
+        "engagement_rate":    _fmt(_pred("engagement_rate", 1), conf_range=(5, 99), base_conf=80),
+        "retention_rate":     _fmt(_pred("retention_rate", 2), conf_range=(5, 99), base_conf=82),
+        "hook_effectiveness": _fmt(_pred("hook_effectiveness", 3), conf_range=(5, 99), base_conf=78),
+        "ctr":                _fmt(_pred("ctr", 4), conf_range=(0.1, 20), base_conf=72),
     }
 
 

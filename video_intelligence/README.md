@@ -11,10 +11,10 @@ AI-powered REST API to evaluate and predict video content performance across **5
 pip install -r requirements.txt
 
 # 2. Train all ML models (one-time setup)
-python setup.py
+python video_intelligence/setup.py
 
 # 3. Start the API server
-uvicorn main:app --reload
+uvicorn video_intelligence.main:app --reload
 
 # 4. Open Swagger UI in browser
 # 👉 http://localhost:8000/docs

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 One-time setup: generates data and trains all ML models.
-Run this BEFORE starting the Flask server.
+Run this BEFORE starting the FastAPI server.
 """
 
 import os
@@ -26,5 +26,5 @@ train_concept_model()
 train_ux_model()
 
 print("\n" + "=" * 60)
-print("✅ Setup complete! You can now run: python app.py")
+print("✅ Setup complete! You can now run: uvicorn video_intelligence.main:app --reload")
 print("=" * 60)

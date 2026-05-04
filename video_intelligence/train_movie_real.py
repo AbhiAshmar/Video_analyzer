@@ -10,31 +10,11 @@ from sklearn.metrics import mean_absolute_error, r2_score
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-# ── Bulletproof path finder ───────────────────────────────────
-_THIS_FILE = os.path.abspath(__file__)
-_THIS_DIR  = os.path.dirname(_THIS_FILE)
+# ── Paths ─────────────────────────────────────────────────────
+_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 
-def _find_csv():
-    candidates = [
-        os.path.join(_THIS_DIR, "data", "csv", "movie_real_data.csv"),
-        os.path.join(_THIS_DIR, "..", "data", "csv", "movie_real_data.csv"),
-        os.path.join(os.getcwd(), "data", "csv", "movie_real_data.csv"),
-    ]
-    for p in candidates:
-        p = os.path.normpath(os.path.abspath(p))
-        if os.path.exists(p):
-            return p
-    return os.path.normpath(candidates[0])
-
-def _find_models_dir():
-    for p in [os.path.join(_THIS_DIR, "models"), os.path.join(_THIS_DIR, "..", "models")]:
-        p = os.path.normpath(os.path.abspath(p))
-        if os.path.isdir(p):
-            return p
-    return _THIS_DIR
-
-REAL_DATA_PATH = _find_csv()
-MODEL_DIR      = _find_models_dir()
+REAL_DATA_PATH = os.path.join(_THIS_DIR, "data", "csv", "movie_real_data.csv")
+MODEL_DIR      = os.path.join(_THIS_DIR, "models")
 
 # ── Column definitions ────────────────────────────────────────
 CAT_COLS     = ["genre", "theme", "demographics", "ott_platform"]
@@ -266,7 +246,7 @@ def train():
 
     # 7. Build X and y
     available_features = [f for f in FEATURE_COLS if f in df.columns]
-    print(f"\n  Features used: {available_features}")
+    print(f"\n  Features used: {available_features}")  
 
     X = df[available_features].values.astype(float)
     y = df[TARGET_COLS].values.astype(float)
@@ -303,7 +283,7 @@ def train():
     print(f"  {'─'*62}")
     print(f"    Final Results")
     print(f"  {'─'*62}")
-    print(f"  {'Output':28s}  {'MAE':>12}  {'R²':>8}  Quality")
+    print(f"  {'Output':28s}  {'MAE':>12}  {'R²':>8}  Quality") 
     print(f"  {'─'*62}")
 
     # expected_views — report in real scale, R² in log scale
@@ -318,7 +298,7 @@ def train():
     for i, col in enumerate(display_names, start=1):
         mae = mean_absolute_error(y_test[:, i], y_pred[:, i])
         r2  = r2_score(y_test[:, i], y_pred[:, i])
-        q   = " /Excellent" if r2>0.7 else " Good" if r2>0.5 else "  Moderate" if r2>0.3 else "❌ Poor"
+        q   = " /Excellent" if r2>0.7 else " Good" if r2>0.5 else "  Moderate" if r2>0.3 else " Poor"
         print(f"  {col:28s}  {mae:>12.3f}  {r2:>8.3f}  {q}")
 
     print(f"  {'─'*62}")
@@ -332,7 +312,7 @@ def train():
     save_pkl("movie_encoders",    encoders)
     save_pkl("movie_features",    available_features)
     save_pkl("movie_targets",     TARGET_COLS)
-    save_pkl("movie_log_targets", ["expected_views"])
+    save_pkl("movie_log_targets", ["expected_views_log"])
 
     # Clean up old files
     for old in ["movie_view_tiers.pkl","movie_tier_model.pkl","movie_scaler.pkl","movie_has_subs.pkl"]:
@@ -343,7 +323,7 @@ def train():
 
     print(f"\n{'='*60}")
     print(f"    Training complete on REAL YouTube data!")
-    print(f"  Start API:  uvicorn main:app --reload")
+    print(f"  Start API:  uvicorn video_intelligence.main:app --reload")
     print(f"{'='*60}\n")
 
 

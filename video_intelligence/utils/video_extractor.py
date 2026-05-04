@@ -132,6 +132,10 @@ def extract_video_features(file_bytes: bytes, filename: str = "video.mp4") -> Vi
         height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
         duration = frame_count / fps if fps > 0 else 0.0
 
+        if frame_count <= 0:
+            cap.release()
+            return _fallback_features(file_bytes, filename)
+
         # Sample up to 30 frames evenly for brightness + motion
         sample_count = min(30, frame_count)
         step = max(1, frame_count // sample_count)

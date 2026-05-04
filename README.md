@@ -38,7 +38,7 @@ Real YouTube data is already included in `data/csv/movie_real_data.csv`.
 Just run the trainer to generate the model files:
 
 ```bash
-python train_movie_real.py
+python video_intelligence/train_movie_real.py
 ```
 
 This creates the `.pkl` model files in the `models/` folder.
@@ -46,7 +46,7 @@ This creates the `.pkl` model files in the `models/` folder.
 ### 5. Start the API
 
 ```bash
-uvicorn main:app --reload
+uvicorn video_intelligence.main:app --reload
 ```
 
 Visit **http://127.0.0.1:8000/docs** for the interactive Swagger UI.
@@ -135,7 +135,7 @@ python collect_youtube_data.py --key YOUR_YOUTUBE_API_KEY --rows 1000
 Then retrain:
 
 ```bash
-python train_movie_real.py
+python video_intelligence/train_movie_real.py
 ```
 
 ---
