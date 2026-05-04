@@ -1,4 +1,4 @@
-# 🎬 Video Intelligence API
+#  Video Intelligence API
 
 A FastAPI-based machine learning system that predicts video performance metrics using real YouTube data.
 
@@ -66,7 +66,7 @@ Visit **http://127.0.0.1:8000/docs** for the interactive Swagger UI.
 
 ---
 
-## 🎯 Example Request (Movie)
+##  Example Request (Movie)
 
 ```bash
 curl -X 'POST' \
@@ -95,7 +95,7 @@ curl -X 'POST' \
 
 ---
 
-## 📁 Project Structure
+##  Project Structure
 
 ```
 video_intelligence/
@@ -122,7 +122,7 @@ video_intelligence/
 
 ---
 
-## 📊 Collecting More Data (Optional)
+##  Collecting More Data (Optional)
 
 To collect fresh YouTube data and improve the model:
 
@@ -140,12 +140,12 @@ python video_intelligence/train_movie_real.py
 
 ---
 
-## 🛠️ Requirements
+##  Requirements
 
 - Python 3.9+
 - YouTube Data API v3 key *(only needed for data collection)*
 - See `requirements.txt` for full package list
 
-## 📄 License
+##  License
 
 MIT License — free to use, modify, and distribute.
